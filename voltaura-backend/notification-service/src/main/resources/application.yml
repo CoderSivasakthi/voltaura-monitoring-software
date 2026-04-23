@@ -1,0 +1,33 @@
+server:
+  port: 8084
+
+spring:
+  application:
+    name: notification-service
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/voltaura_db}
+    username: ${SPRING_DATASOURCE_USERNAME:voltaura}
+    password: ${SPRING_DATASOURCE_PASSWORD:voltaura_secret}
+  jpa:
+    properties:
+      hibernate:
+        default_schema: notification_schema
+  flyway:
+    enabled: true
+    schemas: notification_schema
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+  kafka:
+    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: notification-service
+      auto-offset-reset: earliest
+
+sendgrid:
+  api-key: ${SENDGRID_API_KEY:SG.placeholder}
+  from-email: noreply@voltaura.io
+
+twilio:
+  account-sid: ${TWILIO_ACCOUNT_SID:placeholder}
+  auth-token: ${TWILIO_AUTH_TOKEN:placeholder}
+  from-number: ${TWILIO_FROM_NUMBER:+1234567890}

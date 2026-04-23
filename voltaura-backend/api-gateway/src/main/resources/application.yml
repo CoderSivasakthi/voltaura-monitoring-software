@@ -1,0 +1,121 @@
+server:
+  port: 8090
+
+spring:
+  application:
+    name: api-gateway
+  data:
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST:localhost}
+      port: 6379
+      password: ${SPRING_DATA_REDIS_PASSWORD:voltaura_redis}
+  cloud:
+    gateway:
+      globalcors:
+        corsConfigurations:
+          '[/**]':
+            allowedOrigins:
+              - ${FRONTEND_ALLOWED_ORIGIN:http://localhost:3000}
+              - http://localhost:5000
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - DELETE
+              - OPTIONS
+            allowedHeaders: "*"
+      default-filters:
+        - name: RequestRateLimiter
+          args:
+            redis-rate-limiter.replenishRate: 20
+            redis-rate-limiter.burstCapacity: 40
+            redis-rate-limiter.requestedTokens: 1
+            key-resolver: "#{@ipKeyResolver}"
+      routes:
+        - id: auth-service
+          uri: ${AUTH_SERVICE_URL:http://127.0.0.1:8081}
+          predicates:
+            - Path=/api/v1/auth/**,/api/v1/employees/**
+          filters:
+            # - name: CircuitBreaker
+            #   args:
+            #     name: auth-cb
+            #     fallbackUri: forward:/fallback/auth
+            - AddRequestHeader=X-Gateway-Source, voltaura-gateway
+
+        - id: attendance-service
+          uri: ${ATTENDANCE_SERVICE_URL:http://127.0.0.1:8082}
+          predicates:
+            - Path=/api/v1/attendance/**,/api/v1/trust-score/**
+          filters:
+            - JwtValidation
+            # - name: CircuitBreaker
+            #   args:
+            #     name: attendance-cb
+            #     fallbackUri: forward:/fallback/attendance
+
+        - id: location-service
+          uri: ${LOCATION_SERVICE_URL:http://127.0.0.1:8083}
+          predicates:
+            - Path=/api/v1/location/**,/api/v1/geofence/**
+          filters:
+            - JwtValidation
+            # - name: CircuitBreaker
+            #   args:
+            #     name: location-cb
+            #     fallbackUri: forward:/fallback/location
+
+        - id: notification-service
+          uri: ${NOTIFICATION_SERVICE_URL:http://127.0.0.1:8084}
+          predicates:
+            - Path=/api/v1/notifications/**
+          filters:
+            - JwtValidation
+            # - name: CircuitBreaker
+            #   args:
+            #     name: notification-cb
+            #     fallbackUri: forward:/fallback/notification
+
+        - id: analytics-service
+          uri: ${ANALYTICS_SERVICE_URL:http://127.0.0.1:8085}
+          predicates:
+            - Path=/api/v1/analytics/**
+          filters:
+            - JwtValidation
+            # - name: CircuitBreaker
+            #   args:
+            #     name: analytics-cb
+            #     fallbackUri: forward:/fallback/analytics
+
+        - id: fraud-service
+          uri: ${FRAUD_SERVICE_URL:http://127.0.0.1:8087}
+          predicates:
+            - Path=/api/v1/fraud/**
+          filters:
+            - JwtValidation
+            # - name: CircuitBreaker
+            #   args:
+            #     name: fraud-cb
+            #     fallbackUri: forward:/fallback/fraud
+
+jwt:
+  public-key-path: ${JWT_PUBLIC_KEY_PATH:classpath:keys/public.pem}
+
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        slidingWindowSize: 10
+        failureRateThreshold: 50
+        waitDurationInOpenState: 30s
+        permittedNumberOfCallsInHalfOpenState: 5
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
+
+logging:
+  level:
+    org.springframework.cloud.gateway: DEBUG

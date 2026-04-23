@@ -1,0 +1,75 @@
+# docker-compose-infra.yml
+# Runs ONLY infrastructure: Postgres, Redis, Kafka
+# Use this while developing Spring Boot services locally (not in Docker)
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: voltaura-postgres
+    environment:
+      POSTGRES_USER: voltaura
+      POSTGRES_PASSWORD: voltaura_secret
+      POSTGRES_DB: voltaura_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./scripts/init-schemas.sql:/docker-entrypoint-initdb.d/init-schemas.sql
+    networks:
+      - voltaura-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U voltaura"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: voltaura-redis
+    ports:
+      - "6379:6379"
+    command: redis-server --requirepass voltaura_redis
+    volumes:
+      - redis_data:/data
+    networks:
+      - voltaura-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "voltaura_redis", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+    container_name: voltaura-zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    networks:
+      - voltaura-net
+
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: voltaura-kafka
+    depends_on:
+      - zookeeper
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092,PLAINTEXT_INTERNAL://kafka:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_INTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT_INTERNAL
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    networks:
+      - voltaura-net
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  voltaura-net:
+    driver: bridge

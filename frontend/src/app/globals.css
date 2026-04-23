@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-navy-base: #0A0F1E;
+  --color-blue-accent: #3B82F6;
+  --color-teal-secondary: #14B8A6;
+  --color-amber-warning: #F59E0B;
+  --color-red-fraud: #EF4444;
+  --color-card-bg: rgba(255, 255, 255, 0.05);
+  --color-card-border: rgba(255, 255, 255, 0.1);
+
+  --font-sans: var(--font-dm-sans);
+  --font-mono: var(--font-jetbrains-mono);
+
+  --animate-pulse-fast: pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+:root {
+  --background: #ffffff;
+  --foreground: #0A0F1E;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0A0F1E;
+    --foreground: #ffffff;
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.glass-card {
+  @apply bg-white/5 border border-white/10 backdrop-blur-md rounded-xl shadow-lg;
+}
+
+.glass-card:hover {
+  @apply border-blue-accent/50 shadow-blue-accent/20 transition-all duration-300;
+}
